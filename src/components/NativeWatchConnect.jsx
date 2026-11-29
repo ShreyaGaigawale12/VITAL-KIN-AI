@@ -1,3 +1,35 @@
+import { useEffect, useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { BleClient } from '@capacitor-community/bluetooth-le';
+
+const SERVICE = '0000180d-0000-1000-8000-00805f9b34fb';
+const MEASUREMENT = '00002a37-0000-1000-8000-00805f9b34fb';
+
+export default function NativeWatchConnect() {
+  const [device, setDevice] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [heartRate, setHeartRate] = useState(null);
+  const [message, setMessage] = useState('');
+  const active = useRef(null);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      const id = active.current;
+      active.current = null;
+      if (id) BleClient.disconnect(id).catch(() => {});
+    };
+  }, []);
+
+  async function connect() {
+    if (!Capacitor.isNativePlatform()) {
+      setMessage('Open the installed Android or iOS app to connect.');
+      return;
+    }
+    if (busy || active.current) return;
+    setBusy(true);
     setHeartRate(null);
     setMessage('');
     let id;
