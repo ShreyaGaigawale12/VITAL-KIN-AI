@@ -1,78 +1,156 @@
-# Base44 Project
+# VitalKin AI
 
-Use this repository to run and edit the app locally, then publish changes back through Base44.
+**Your AI health & lifeline companion, for humans and pets.**
 
-Any change pushed to the repo will also be reflected in the Base44 Builder.
+VitalKin AI (LifeLine Dynamics) is a health companion app that brings AI-assisted consultation, emergency help, and everyday care tools into one mobile-friendly interface.
 
-## Prerequisites
+---
 
-1. Clone the repository using the project's Git URL.
-2. Navigate to the project directory.
-3. Install dependencies: `npm install`.
-4. Install the Base44 CLI: `npm install -g base44@latest`.
+## Features
 
-See the [Base44 CLI docs](https://docs.base44.com/developers/references/cli/get-started/overview) if you want to run Base44 commands directly.
+- **AI Consult**: start a conversation with an AI health assistant
+- **Pet Vet AI**: guidance for pet health questions
+- **Appointments**: book and manage appointments
+- **Video consult**: talk to a care provider remotely
+- **Pharmacy**: medicine-related services
+- **Watch**: wearable and health monitoring view
+- **SOS (102)**: one-tap emergency access
+- **Nearby care**: find care providers close to you
 
-## Run Locally
+---
 
-Run the full local development environment from the project root:
+## Tech Stack
 
-```bash
-base44 dev
+| Layer | Technology |
+| --- | --- |
+| Frontend | React + Vite |
+| Charts | Recharts |
+| Linting | ESLint |
+| Android packaging | Capacitor |
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+1. Clone the repository: `git clone https://github.com/ShreyaGaigawale12/VITAL-KIN-AI.git`
+2. Go into the project folder: `cd VITAL-KIN-AI`
+3. Install dependencies: `npm install`
+
+### Configure the app
+
+Create a `.env.local` file in the project root with the backend settings:
+
+```
+VITE_BASE44_APP_ID=your_app_id
+VITE_BASE44_APP_BASE_URL=https://vitalkin.base44.app
 ```
 
-`base44 dev` starts the local Base44 development backend and, when this app is configured for it, also starts the frontend dev server for you. Use the frontend URL printed by the command.
+The app needs these two values to connect to its backend. Without them it will open but load no data.
 
-For example, when the Base44 project config includes a `serveCommand`, `base44 dev` can launch the frontend too:
+### Run in development
 
-```json5
-{
-  "site": {
-    "serveCommand": "npm run dev"
-  }
-}
 ```
-
-In a Base44 project this lives in `base44/config.jsonc`.
-
-## Run Only The Frontend
-
-If you only want to work on the frontend against the hosted Base44 backend, run:
-
-```bash
 npm run dev
 ```
 
-Open the local URL printed by Vite.
+Open the local URL that Vite prints.
 
-## Use The Hosted Backend
+### Production build
 
-For frontend-only development, create or update `.env.local` in the project root:
-
-```bash
-VITE_BASE44_APP_ID=your_app_id
-VITE_BASE44_APP_BASE_URL=https://your-app.base44.app
+```
+npm run build
 ```
 
-`VITE_BASE44_APP_ID` identifies the Base44 app.
+The output goes to the `dist` folder.
 
-`VITE_BASE44_APP_BASE_URL` tells the Base44 Vite plugin where to send local `/api` requests. Point it at your deployed Base44 app URL when you want the local frontend to use the hosted backend.
+---
 
-When you use `base44 dev`, the command injects the local Base44 values for you, so `.env.local` is mainly needed for frontend-only workflows.
+## Build an Android APK (for demos and mock use)
 
-## Publish Your Changes
+The web app is wrapped in an Android shell using [Capacitor](https://capacitorjs.com). This produces a **debug APK** that installs directly on a phone.
 
-After pushing your changes to git, open the Base44 dashboard and publish the app:
+### What you need
 
-```bash
-base44 dashboard open
+- Node.js (LTS), Git, and [Android Studio](https://developer.android.com/studio)
+- A `.env.local` file (see above)
+
+### Steps
+
+1. Work in a folder **outside OneDrive** (for example `C:\dev\VITAL-KIN-AI` on Windows). OneDrive and background Java processes can lock files and cause `EPERM` errors during `npx cap sync`.
+2. Install and build the web app:
+
+   ```
+   npm install
+   npm run build
+   ```
+
+3. Add Capacitor and the Android platform:
+
+   ```
+   npm install @capacitor/core @capacitor/cli @capacitor/android
+   npx cap init VitalKin com.vitalkin.app --web-dir=dist
+   npx cap add android
+   npx cap sync android
+   ```
+
+4. Open the `android` folder in Android Studio and wait for the Gradle sync to finish. If the sync fails with a Java version error, choose **Use JVM 21**.
+5. Build the APK: **Build → Generate App Bundles or APKs → Generate APKs**.
+6. Find the file here:
+
+   ```
+   android/app/build/outputs/apk/debug/app-debug.apk
+   ```
+
+7. Copy it to your phone, allow installs from unknown sources, and install it.
+
+### Login inside the Android app
+
+Sign-in opens a web page and then redirects back to the app. Inside a Capacitor app the default address is `localhost`, which Chrome cannot reach, so the redirect fails with "This site can't be reached".
+
+To avoid this, point the app at the live site in `capacitor.config.ts`:
+
+```ts
+import type { CapacitorConfig } from '@capacitor/cli';
+
+const config: CapacitorConfig = {
+  appId: 'com.vitalkin.app',
+  appName: 'VitalKin',
+  webDir: 'dist',
+  server: {
+    url: 'https://vitalkin.base44.app',
+    androidScheme: 'https',
+    allowNavigation: ['vitalkin.base44.app', 'app.base44.com', '*.base44.com', '*.base44.app']
+  }
+};
+
+export default config;
 ```
 
-## Docs & Support
+Then run `npx cap sync android` and rebuild the APK. Uninstall any older version from the phone before installing the new one.
 
-Documentation: [https://docs.base44.com/Integrations/Using-GitHub](https://docs.base44.com/Integrations/Using-GitHub)
+Notes:
 
-Base44 CLI command reference: [https://docs.base44.com/developers/references/cli/commands/introduction](https://docs.base44.com/developers/references/cli/commands/introduction)
+- With `server.url` set, the app needs an internet connection and shows the **published** site.
+- Use **email and password** sign-in. Google blocks its sign-in page inside embedded app windows, so Google login may not work in the APK.
+- This APK is a debug build meant for demos. A Play Store release needs a signed release build.
 
-Support: [https://app.base44.com/support](https://app.base44.com/support)
+---
 
+## Troubleshooting
+
+| Problem | Fix |
+| --- | --- |
+| Gradle sync times out downloading Gradle | Try a different network, or download the Gradle zip manually and set **Settings → Build Tools → Gradle → Distribution** to **Local installation** |
+| `EPERM: operation not permitted, rmdir` during `npx cap sync` | Move the project out of OneDrive, end leftover `java.exe` processes, delete the `android` folder, and run `npx cap add android` again |
+| Android Studio opens an old copy of the project | Use **File → Close Project**, then open the correct `android` folder |
+| App opens to a blank screen | Make sure `index.html` and `assets` exist in `android/app/src/main/assets/public`, or use `server.url` |
+| Login ends at `localhost` / "site can't be reached" | Use the `server.url` setup above |
+
+---
+
+## Links
+
+- Capacitor docs: https://capacitorjs.com/docs
+- Android Studio: https://developer.android.com/studio
