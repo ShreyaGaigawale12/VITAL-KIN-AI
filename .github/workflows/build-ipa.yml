@@ -94,7 +94,9 @@ jobs:
           mkdir -p "$GITHUB_WORKSPACE/output"
           cd "$RUNNER_TEMP/ipa"
           ditto -c -k --keepParent Payload "$GITHUB_WORKSPACE/output/VITAL-KIN-AI-unsigned.ipa"
-           - name: Install Apple distribution signing materials
+
+          # Separate workflow step (six-space indentation before the dash).
+      - name: Install Apple distribution signing materials
         if: ${{ inputs.signed_ipa }}
         env:
           IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
