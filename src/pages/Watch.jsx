@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { Watch as WatchIcon, Bluetooth, AlertTriangle, ShieldCheck, HeartPulse, Activity, Footprints, PersonStanding, Plus } from "lucide-react";
+import { ShieldCheck, HeartPulse, Activity, Footprints, PersonStanding, Plus } from "lucide-react";
 import { base44 } from "@/api/base44Client";
 import { useToast } from "@/components/ui/use-toast";
 import PullToRefresh from "@/components/PullToRefresh";
 import VitalHistoryChart from "@/components/VitalHistoryChart";
+import NativeWatchConnect from "@/components/NativeWatchConnect";
 
 const QUICK = {
   heart_rate: [60, 72, 80, 100, 120],
@@ -17,9 +18,6 @@ const UNITS = { heart_rate: "bpm", spo2: "%", steps: "steps", fall: "" };
 export default function Watch() {
   const { toast } = useToast();
   const [subject, setSubject] = useState("human");
-  const [connected, setConnected] = useState(false);
-  const [connecting, setConnecting] = useState(false);
-  const [btSupported] = useState(typeof navigator !== "undefined" && !!navigator.bluetooth);
   const [fallArmed, setFallArmed] = useState(false);
   const [hr, setHr] = useState(0);
   const [spo2, setSpo2] = useState(0);
@@ -33,23 +31,6 @@ export default function Watch() {
     } catch {} finally { setLoading(false); }
   };
   useEffect(() => { loadVitals(); }, [subject]);
-
-  const connect = async () => {
-    if (!btSupported) {
-      toast({ title: "Web Bluetooth unsupported", description: "Open in Chrome on Android or the installed app.", variant: "destructive" });
-      return;
-    }
-    setConnecting(true);
-    try {
-      const device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true });
-      setConnected(true);
-      toast({ title: `Connected to ${device.name || "device"}` });
-    } catch (e) {
-      toast({ title: "Connection cancelled", variant: "destructive" });
-    } finally {
-      setConnecting(false);
-    }
-  };
 
   const logVital = async (type, value) => {
     if (!value) return;
@@ -73,6 +54,7 @@ export default function Watch() {
       <div className="px-4 pt-4 pb-6 space-y-5 max-w-2xl mx-auto">
         <div>
           <h2 className="text-2xl font-bold">Smartwatch</h2>
+          <p className="text-white/50 text-sm">Connect via Bluetooth to view live heart rate, or log vitals manually.</p>
           <p className="text-white/50 text-sm">Connect via Bluetooth & sync vitals, or log manually.</p>
         </div>
 
@@ -84,25 +66,9 @@ export default function Watch() {
             );
           })}
         </div>
-
-        <div className="rounded-2xl bg-neutral-900 border border-neutral-800 p-6 text-center">
-          <div className="w-20 h-20 rounded-full bg-[#418E66]/20 grid place-items-center mx-auto mb-3">
-            <WatchIcon className="w-10 h-10 text-[#418E66]" />
-          </div>
-          <h3 className="font-bold">{connected ? "Device connected" : "No device connected"}</h3>
-          <p className="text-white/50 text-sm mt-1">Pair your smartwatch / fitness band</p>
-          <button onClick={connect} disabled={connecting} className="mt-4 bg-white text-black font-bold px-5 py-2.5 rounded-full inline-flex items-center gap-2 active:scale-95 transition disabled:opacity-50">
-            <Bluetooth className="w-4 h-4" /> {connecting ? "Connecting…" : "Connect watch"}
-          </button>
-        </div>
-
-        {!btSupported && (
-          <div className="flex items-start gap-2 bg-amber-900/20 border border-amber-700/30 rounded-xl p-3 text-amber-200/80 text-xs">
-            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span>Bluetooth pairing isn't available here — on iPhone/Apple Watch it isn't supported. You can still log vitals manually below.</span>
-          </div>
-        )}
-
+        
+      <NativeWatchConnect />
+        
         {/* Quick add */}
         <section className="space-y-3">
           <h3 className="font-semibold flex items-center gap-2"><Plus className="w-4 h-4 text-[#8fb347]" /> Quick add</h3>
@@ -191,7 +157,7 @@ export default function Watch() {
               {fallArmed ? "Armed" : "Arm"}
             </button>
           </div>
-          <p className="text-white/50 text-xs mt-2">Auto-triggers SOS if a fall is detected and you do not respond in 30 seconds. Great for elderly users living alone.</p>
+          <p className="text-white/50 text-xs mt-2">Automatic fall detection and SOS are under development.</p>
         </div>
       </div>
     </PullToRefresh>
